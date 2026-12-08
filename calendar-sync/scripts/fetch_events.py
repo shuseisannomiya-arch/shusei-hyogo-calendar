@@ -167,6 +167,29 @@ def unique_candidates(candidates: Iterable[Candidate]) -> list[Candidate]:
     return sorted(best.values(), key=lambda item: (item.event_date, -item.score))
 
 
+def collect_numbered_session_candidates(lines: list[str], base: date) -> list[Candidate]:
+    """Read explicit year-bearing dates following session labels, not signup dates."""
+    candidates: list[Candidate] = []
+    time_lines: list[str] = []
+    for index, line in enumerate(lines[:-1]):
+        if line == "開催時間":
+            time_lines = lines[index:index + 2]
+            break
+    for index, label in enumerate(lines[:-1]):
+        if not re.fullmatch(r"第\s*\d+\s*回", label):
+            continue
+        date_line = lines[index + 1]
+        match = DATE_PATTERNS[0].match(date_line)
+        if not match:
+            continue
+        event_date = parse_date_match(match, base)
+        if event_date is None or event_date < base:
+            continue
+        context = "\n".join([label, "日程", date_line, *time_lines])
+        candidates.append(Candidate(event_date, 20, context, match.group(0)))
+    return unique_candidates(candidates)
+
+
 def nth_weekday_of_month(year: int, month: int, weekday: int, nth: int) -> date:
     first = date(year, month, 1)
     days_to_weekday = (weekday - first.weekday()) % 7
@@ -293,7 +316,10 @@ def scrape(
             lines = html_to_lines(fetch_url(venue["url"]))
             candidates = generate_rule_candidates(venue, base, include_future_count)
             if candidates is None:
-                candidates = unique_candidates(collect_candidates(lines, base))
+                if venue.get("scheduleExtraction") == "numberedSessions":
+                    candidates = collect_numbered_session_candidates(lines, base)
+                else:
+                    candidates = unique_candidates(collect_candidates(lines, base))
             candidates = [
                 candidate
                 for candidate in candidates

@@ -108,6 +108,14 @@
       "defaultEnd": "21:00"
     },
     {
+      "name": "ヒルノ神戸西会場",
+      "area": "神戸",
+      "url": "https://hirunokobenishi-shusei.club/",
+      "defaultStart": "11:00",
+      "defaultEnd": "14:00",
+      "scheduleExtraction": "numberedSessions"
+    },
+    {
       "name": "ヒルノ芦屋会場",
       "area": "阪神間",
       "url": "https://hirunoashiya-shusei.club/",
